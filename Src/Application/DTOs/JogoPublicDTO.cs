@@ -45,9 +45,9 @@ public record JogoPublicDTO {
         return result;
     }
 
-    /// <summary>Desconta as cópias que outros carrinhos seguram: o visitante vê o que de fato pode alugar.</summary>
-    public void AplicarReservasCarrinho(IReservasCarrinho reservas, Guid? idCarrinho) {
-        var seguradas = reservas.SeguradasPorOutros(Id, idCarrinho);
+    /// <summary>Desconta as cópias seguradas no carrinho de outros usuários: o visitante vê o que de fato pode alugar.</summary>
+    public void AplicarReservasCarrinho(IReservasCarrinho reservas, string? idUsuario) {
+        var seguradas = reservas.SeguradasPorOutros(Id, idUsuario);
         if (seguradas > 0) {
             var disponiveis = Copias?.Count(c => c.Status == StatusJogo.Disponivel) ?? 0;
             Status = StatusDoJogo.ComReservasDeCarrinho(Status, disponiveis, seguradas);

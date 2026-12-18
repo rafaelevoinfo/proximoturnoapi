@@ -47,9 +47,9 @@ public record JogoCardDTO {
         return result;
     }
 
-    /// <summary>Desconta as cópias que outros carrinhos seguram: o visitante vê o que de fato pode alugar.</summary>
-    public JogoCardDTO AplicarReservasCarrinho(IReservasCarrinho reservas, Guid? idCarrinho) {
-        var seguradas = reservas.SeguradasPorOutros(Id, idCarrinho);
+    /// <summary>Desconta as cópias seguradas no carrinho de outros usuários: o visitante vê o que de fato pode alugar.</summary>
+    public JogoCardDTO AplicarReservasCarrinho(IReservasCarrinho reservas, string? idUsuario) {
+        var seguradas = reservas.SeguradasPorOutros(Id, idUsuario);
         if (seguradas > 0) {
             Status = StatusDoJogo.ComReservasDeCarrinho(Status, CopiasDisponiveis, seguradas);
             CopiasDisponiveis = Math.Max(0, CopiasDisponiveis - seguradas);

@@ -10,7 +10,7 @@ public class ReservarJogoCarrinho(IJogoRepository _jogoRepository,
                                   ILogger<ReservarJogoCarrinho> _logger) : UseCaseBasico {
 
     /// <summary>O fim da reserva, ou null com a notificação do motivo.</summary>
-    public async Task<DateTimeOffset?> ExecuteAsync(Guid idCarrinho, int idJogo) {
+    public async Task<DateTimeOffset?> ExecuteAsync(string idUsuario, int idJogo) {
         var copias = await _jogoRepository.GetAllCopiasByIdJogoAsync(idJogo);
         var disponiveis = copias.Count(c => c.Status == StatusJogo.Disponivel);
         if (disponiveis == 0) {
@@ -18,15 +18,15 @@ public class ReservarJogoCarrinho(IJogoRepository _jogoRepository,
             return null;
         }
 
-        var fim = _reservas.Reservar(idCarrinho, idJogo, disponiveis);
+        var fim = _reservas.Reservar(idUsuario, idJogo, disponiveis);
         if (fim is null) {
-            _logger.LogInformation("Jogo {IdJogo} sem cópia livre: todas seguradas em outros carrinhos.", idJogo);
+            _logger.LogInformation("Jogo {IdJogo} sem cópia livre: todas seguradas por outros usuários.", idJogo);
             AddNotification(UseCaseNotification.Create(UseCaseNotificationType.BadRequest,
                 "Este jogo está reservado no carrinho de outro cliente. Tente de novo em alguns minutos."));
             return null;
         }
 
-        _logger.LogInformation("Jogo {IdJogo} reservado para o carrinho {IdCarrinho} até {Fim}.", idJogo, idCarrinho, fim);
+        _logger.LogInformation("Jogo {IdJogo} reservado para o usuário {IdUsuario} até {Fim}.", idJogo, idUsuario, fim);
         return fim;
     }
 }

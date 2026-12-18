@@ -106,6 +106,8 @@ public class CadastroPedidoTests {
         Assert.Equal(0, pedidoRepo.SaveCount);
     }
 
+    private const string IdUsuarioCliente = "usuario-cliente";
+
     private static (CadastroPedido useCase, FakePedidoRepository repo) CriarComReserva(IReservasCarrinho reservas, bool isAdmin = false) {
         var cliente = PedidoTestFactory.Cliente(id: 1, email: "cliente@teste.com");
         var copia = PedidoTestFactory.Copia(idCopia: 1, idJogo: 5, idCategoria: 1);
@@ -114,7 +116,7 @@ public class CadastroPedidoTests {
             new FakeJogoRepository { Copias = { copia }, Jogos = { copia.Jogo } },
             new FakeClienteRepository { Clientes = { cliente } },
             new FakeCategoriaPeriodoCache().Adicionar(10, 7, 50m, 1),
-            new FakeUserManager(new Usuario { Email = "cliente@teste.com" }, isAdmin),
+            new FakeUserManager(new Usuario { Id = IdUsuarioCliente, Email = "cliente@teste.com" }, isAdmin),
             new FakeContratoQueue(), new FakeNotificationService(), reservas: reservas);
         return (useCase, pedidoRepo);
     }
@@ -122,10 +124,10 @@ public class CadastroPedidoTests {
     [Fact]
     public async Task ExecuteAsync_UnicaCopiaNoCarrinhoDeOutro_RecusaPedido() {
         var reservas = new ReservasCarrinhoMemoria(TimeProvider.System);
-        reservas.Reservar(Guid.NewGuid(), idJogo: 5, copiasDisponiveis: 1);
+        reservas.Reservar("outro-usuario", idJogo: 5, copiasDisponiveis: 1);
         var (useCase, repo) = CriarComReserva(reservas);
 
-        var id = await useCase.ExecuteAsync(ClaimsVazio(), PedidoDoCliente(), Guid.NewGuid());
+        var id = await useCase.ExecuteAsync(ClaimsVazio(), PedidoDoCliente());
 
         Assert.Equal(0, id);
         Assert.Contains("reservado no carrinho de outro cliente", useCase.AggregateErrors());
@@ -135,15 +137,14 @@ public class CadastroPedidoTests {
     [Fact]
     public async Task ExecuteAsync_CopiaNoProprioCarrinho_CriaPedidoELiberaReserva() {
         var reservas = new ReservasCarrinhoMemoria(TimeProvider.System);
-        var meuCarrinho = Guid.NewGuid();
-        reservas.Reservar(meuCarrinho, idJogo: 5, copiasDisponiveis: 1);
+        reservas.Reservar(IdUsuarioCliente, idJogo: 5, copiasDisponiveis: 1);
         var (useCase, repo) = CriarComReserva(reservas);
 
-        var id = await useCase.ExecuteAsync(ClaimsVazio(), PedidoDoCliente(), meuCarrinho);
+        var id = await useCase.ExecuteAsync(ClaimsVazio(), PedidoDoCliente());
 
         Assert.NotEqual(0, id);
         Assert.Equal(1, repo.SaveCount);
-        Assert.Empty(reservas.DoCarrinho(meuCarrinho));
+        Assert.Empty(reservas.DoUsuario(IdUsuarioCliente));
     }
 
     [Fact]
@@ -169,7 +170,7 @@ public class CadastroPedidoTests {
     [Fact]
     public async Task ExecuteAsync_AdminIgnoraReservaDeCarrinho() {
         var reservas = new ReservasCarrinhoMemoria(TimeProvider.System);
-        reservas.Reservar(Guid.NewGuid(), idJogo: 5, copiasDisponiveis: 1);
+        reservas.Reservar("outro-usuario", idJogo: 5, copiasDisponiveis: 1);
         var (useCase, repo) = CriarComReserva(reservas, isAdmin: true);
 
         var id = await useCase.ExecuteAsync(ClaimsVazio(), PedidoDoCliente());

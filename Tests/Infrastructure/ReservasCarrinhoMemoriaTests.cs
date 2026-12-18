@@ -11,8 +11,8 @@ public class ReservasCarrinhoMemoriaTests {
         public void Avancar(TimeSpan tempo) => Agora += tempo;
     }
 
-    private static readonly Guid A = Guid.NewGuid();
-    private static readonly Guid B = Guid.NewGuid();
+    private const string A = "usuario-a";
+    private const string B = "usuario-b";
 
     [Fact]
     public void Reservar_UltimaCopia_BloqueiaOutroCarrinhoMasNaoODono() {
@@ -32,7 +32,7 @@ public class ReservasCarrinhoMemoriaTests {
 
         Assert.NotNull(reservas.Reservar(A, 1, 2));
         Assert.NotNull(reservas.Reservar(B, 1, 2));
-        Assert.Null(reservas.Reservar(Guid.NewGuid(), 1, 2));
+        Assert.Null(reservas.Reservar(Guid.NewGuid().ToString(), 1, 2));
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class ReservasCarrinhoMemoriaTests {
 
         var tentativas = Enumerable.Range(0, 200).Select(_ => Task.Run(() => {
             largada.Wait();
-            return reservas.Reservar(Guid.NewGuid(), idJogo: 1, copiasDisponiveis: 2);
+            return reservas.Reservar(Guid.NewGuid().ToString(), idJogo: 1, copiasDisponiveis: 2);
         })).ToList();
         largada.Set();
         var resultados = await Task.WhenAll(tentativas);
@@ -64,7 +64,7 @@ public class ReservasCarrinhoMemoriaTests {
 
         relogio.Avancar(TimeSpan.FromMinutes(1));
         Assert.Equal(0, reservas.SeguradasPorOutros(1, B));
-        Assert.Empty(reservas.DoCarrinho(A));
+        Assert.Empty(reservas.DoUsuario(A));
         Assert.NotNull(reservas.Reservar(B, 1, 1));
     }
 

@@ -26,11 +26,11 @@ public class CadastroPedido(IPedidoRepository pedidoRepository,
     public const string MensagemLojaFechada = "A loja está fechada no momento e não está recebendo novos pedidos.";
     public const string MensagemCopiaConcorrente = "Um dos jogos acabou de ser alugado por outro cliente. Atualize o carrinho e tente de novo.";
 
-    /// <param name="idCarrinho">
-    /// Carrinho de onde vem o pedido: as reservas dele não barram o próprio pedido e são
-    /// liberadas quando o pedido é salvo. O admin não é barrado por reserva de carrinho.
-    /// </param>
-    public async Task<int> ExecuteAsync(ClaimsPrincipal userClaim, NovoPedidoDTO novoPedidoDto, Guid? idCarrinho = null) {
+    /// <summary>
+    /// As reservas de carrinho do próprio usuário não barram o pedido e são liberadas quando ele é
+    /// salvo. As de outros usuários barram, menos para o admin, que passa por cima delas.
+    /// </summary>
+    public async Task<int> ExecuteAsync(ClaimsPrincipal userClaim, NovoPedidoDTO novoPedidoDto) {
         logger.LogInformation("Iniciando cadastro de novo pedido.");
         var user = await _userManager.GetUserAsync(userClaim);
         Cliente? cliente = null;
@@ -59,7 +59,8 @@ public class CadastroPedido(IPedidoRepository pedidoRepository,
             }
         }
 
-        Func<int, int>? seguradasPorOutros = admin ? null : idJogo => _reservasCarrinho.SeguradasPorOutros(idJogo, idCarrinho);
+        var idUsuario = user?.Id;
+        Func<int, int>? seguradasPorOutros = admin ? null : idJogo => _reservasCarrinho.SeguradasPorOutros(idJogo, idUsuario);
         var pedido = new Pedido(cliente, novoPedidoDto.MetodoPagamento, novoPedidoDto.MetodoEntrega);
         foreach (var item in novoPedidoDto.Items) {
             var resultValidacao = await ValidarAdicionarItem(item, _jogoRepository, _categoriaPeriodoCache, seguradasPorOutros);
@@ -127,9 +128,9 @@ public class CadastroPedido(IPedidoRepository pedidoRepository,
             logger.LogInformation("Pedido {PedidoId} cadastrado com sucesso para o cliente {ClienteId}.", pedido.Id, cliente.Id);
 
             // As cópias agora estão Reservadas no banco; a reserva do carrinho contaria em dobro.
-            if (idCarrinho is { } carrinho) {
+            if (idUsuario is not null) {
                 foreach (var item in novoPedidoDto.Items) {
-                    _reservasCarrinho.Liberar(carrinho, item.IdJogo);
+                    _reservasCarrinho.Liberar(idUsuario, item.IdJogo);
                 }
             }
 

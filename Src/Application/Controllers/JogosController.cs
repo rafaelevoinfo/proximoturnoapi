@@ -22,10 +22,17 @@ public class JogosController(ILogger<JogosController> logger,
                              SituacaoManuais _situacaoManuais,
                              IReservasCarrinho _reservasCarrinho) : ControllerBasico(logger) {
 
-    /// <summary>Card do catálogo público, descontando as cópias seguradas em outros carrinhos.</summary>
+    /// <summary>
+    /// Card do catálogo público, descontando as cópias seguradas no carrinho de outros usuários.
+    /// O admin vê o status do banco: ele passa por cima das reservas.
+    /// </summary>
     private List<JogoCardDTO> CardsPublicos(IEnumerable<Jogo> jogos) {
-        var idCarrinho = CarrinhoHeader.Ler(Request);
-        return jogos.Select(j => JogoCardDTO.FromModel(j).AplicarReservasCarrinho(_reservasCarrinho, idCarrinho)).ToList();
+        var cards = jogos.Select(JogoCardDTO.FromModel).ToList();
+        if (!UsuarioLogado.Admin(User)) {
+            var idUsuario = UsuarioLogado.Id(User);
+            cards.ForEach(c => c.AplicarReservasCarrinho(_reservasCarrinho, idUsuario));
+        }
+        return cards;
     }
 
     /// <summary>
@@ -108,7 +115,9 @@ public class JogosController(ILogger<JogosController> logger,
             if (jogo == null) {
                 return NotFound(ApiResultDTO<JogoPublicDTO>.CreateFailureResult($"Jogo de id {id} não encontrado."));
             }
-            jogo.AplicarReservasCarrinho(_reservasCarrinho, CarrinhoHeader.Ler(Request));
+            if (!UsuarioLogado.Admin(User)) {
+                jogo.AplicarReservasCarrinho(_reservasCarrinho, UsuarioLogado.Id(User));
+            }
 
             return Ok(ApiResultDTO<JogoPublicDTO>.CreateSuccessResult(jogo, "Jogo recuperado com sucesso."));
         });
