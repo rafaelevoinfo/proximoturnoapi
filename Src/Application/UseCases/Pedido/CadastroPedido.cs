@@ -43,6 +43,11 @@ public class CadastroPedido(IPedidoRepository pedidoRepository,
             return 0;
         }
 
+        if (!PodeInformarDescontoManual(novoPedidoDto.DescontoManual, admin)) {
+            logger.LogWarning("Pedido recusado: desconto manual informado por quem não é admin ({UserEmail}).", user?.Email ?? "desconhecido");
+            return 0;
+        }
+
         if (admin && novoPedidoDto.IdCliente.HasValue) {
             cliente = await _clienteRepository.GetByIdAsync(novoPedidoDto.IdCliente.Value);
             if (cliente is null) {
@@ -114,6 +119,11 @@ public class CadastroPedido(IPedidoRepository pedidoRepository,
                 AddNotification(UseCaseNotification.Create(UseCaseNotificationType.BadRequest, "Erro ao associar o cupom."));
                 return 0;
             }
+        }
+
+        if (!AplicarDescontoManual(pedido, novoPedidoDto.DescontoManual)) {
+            logger.LogWarning("Desconto manual recusado no cadastro de pedido: {Errors}", AggregateErrors());
+            return 0;
         }
 
         try {

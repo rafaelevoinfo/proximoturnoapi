@@ -181,6 +181,7 @@ public class DatabaseContext(DbContextOptions<DatabaseContext> options) : Identi
             builder.Property(p => p.DataHoraAlteracao).HasColumnName("DATA_HORA_ALTERACAO").IsRequired(false);
             builder.Property(p => p.IdCupom).HasColumnName("ID_CUPOM").IsRequired(false);
             builder.Property(p => p.ValorDesconto).HasColumnName("VALOR_DESCONTO").HasPrecision(18, 2);
+            builder.Property(p => p.DescontoManual).HasColumnName("DESCONTO_MANUAL").HasPrecision(18, 2);
 
             builder.HasOne(p => p.Cliente)
                    .WithMany()

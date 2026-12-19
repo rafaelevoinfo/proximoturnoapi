@@ -181,6 +181,11 @@ namespace ProximoTurnoApi.Migrations
                         .HasColumnType("datetime(6)")
                         .HasColumnName("DATA_HORA_ENTREGA");
 
+                    b.Property<decimal>("DescontoManual")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("DESCONTO_MANUAL");
+
                     b.Property<int>("ID_CLIENTE")
                         .HasColumnType("int");
 

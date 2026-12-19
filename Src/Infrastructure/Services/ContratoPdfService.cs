@@ -61,7 +61,8 @@ public class ContratoPdfService(ILogger<ContratoPdfService> logger, IWebHostEnvi
             .Replace("{{ENDERECO_CLIENTE_PREAMBULO}}", enderecoPreamulo)
             .Replace("{{TABELA_ITENS}}", tabelaItens.ToString())
             .Replace("{{VALOR_TOTAL}}", pedido.ValorTotal.ToString("N2", PtBr))
-            .Replace("{{VALOR_DESCONTO}}", pedido.ValorDesconto.ToString("N2", PtBr))
+            // Cupom + desconto manual do admin: o contrato mostra o desconto total.
+            .Replace("{{VALOR_DESCONTO}}", (pedido.ValorDesconto + pedido.DescontoManual).ToString("N2", PtBr))
             .Replace("{{METODO_PAGAMENTO}}", pedido.MetodoPagamento ?? "Não informado")
             .Replace("{{METODO_ENTREGA}}", pedido.MetodoEntrega ?? "Não informado")
             .Replace("{{CIDADE}}", "Sua Cidade") // TODO: configurar via appsettings

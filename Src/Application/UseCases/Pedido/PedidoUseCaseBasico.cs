@@ -9,6 +9,30 @@ namespace ProximoTurnoApi.Application.UseCases;
 public class PedidoUseCaseBasico(IPedidoRepository pedidoRepository) : UseCaseBasico {
     protected readonly IPedidoRepository _pedidoRepository = pedidoRepository;
 
+    public const string MensagemDescontoSoAdmin = "Somente a loja pode informar desconto manual.";
+
+    /// <summary>Desconto manual é só do admin. Sem permissão, notifica Forbid e devolve false.</summary>
+    protected bool PodeInformarDescontoManual(decimal? descontoManual, bool admin) {
+        if (descontoManual is null || admin) {
+            return true;
+        }
+        AddNotification(UseCaseNotification.Create(UseCaseNotificationType.Forbid, MensagemDescontoSoAdmin));
+        return false;
+    }
+
+    /// <summary>
+    /// Aplica o desconto manual informado (null não mexe). Chamar depois do cupom: o limite do
+    /// desconto é o valor do pedido já com o cupom descontado.
+    /// </summary>
+    protected bool AplicarDescontoManual(Pedido pedido, decimal? descontoManual) {
+        if (descontoManual is null || pedido.DefinirDescontoManual(descontoManual.Value)) {
+            return true;
+        }
+        IReadOnlyCollection<UseCaseNotification> erros = pedido.Notifications.Select(n => UseCaseNotification.Create(UseCaseNotificationType.BadRequest, n.Message)).ToList();
+        AddNotifications(erros);
+        return false;
+    }
+
     /// <summary>
     /// Admin altera qualquer pedido; cliente, só os próprios. Sem permissão, adiciona uma
     /// notificação Forbid, que o controller devolve como 403.

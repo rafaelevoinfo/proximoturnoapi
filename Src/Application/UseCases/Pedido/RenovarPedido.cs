@@ -57,6 +57,11 @@ public class RenovarPedido(IPedidoRepository pedidoRepository,
             return;
         }
 
+        if (!PodeInformarDescontoManual(dto.DescontoManual, solicitante.Admin)) {
+            logger.LogWarning("Renovação negada: desconto manual informado por quem não é admin no pedido {PedidoId}.", idPedido);
+            return;
+        }
+
         var itensNovoPedido = ResolverItens(pedidoExistente, dto);
 
         if (string.IsNullOrWhiteSpace(dto.MetodoPagamento)) {
@@ -115,6 +120,11 @@ public class RenovarPedido(IPedidoRepository pedidoRepository,
                 AddNotifications((IList<UseCaseNotification>)novoPedido.Notifications.Select(n => UseCaseNotification.Create(UseCaseNotificationType.BadRequest, n.Message)).ToList());
                 return;
             }
+        }
+
+        if (!AplicarDescontoManual(novoPedido, dto.DescontoManual)) {
+            logger.LogWarning("Desconto manual recusado na renovação do pedido {PedidoId}: {Errors}", idPedido, AggregateErrors());
+            return;
         }
 
         try {

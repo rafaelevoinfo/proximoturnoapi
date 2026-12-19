@@ -17,6 +17,8 @@ public record PedidoDTO {
     public int? IdCupom { get; set; }
     public string? CupomCodigo { get; set; }
     public decimal ValorDesconto { get; set; }
+    /// <summary>Desconto avulso dado pelo admin, em reais, somado ao do cupom.</summary>
+    public decimal DescontoManual { get; set; }
 
     public StatusPedido Status { get; set; }
 
@@ -43,6 +45,7 @@ public record PedidoDTO {
             IdCupom = pedido.IdCupom,
             CupomCodigo = pedido.Cupom?.Codigo,
             ValorDesconto = pedido.ValorDesconto,
+            DescontoManual = pedido.DescontoManual,
             Status = pedido.Status,
             Atrasado = pedido.EstaAtrasado(DateTime.Now),
             MetodoPagamento = pedido.MetodoPagamento,
@@ -74,6 +77,12 @@ public record NovoPedidoDTO {
     public string? MetodoEntrega { get; set; }
 
     public string? CupomCodigo { get; set; }
+
+    /// <summary>
+    /// Só admin: desconto avulso em reais, somado ao do cupom. Null mantém o atual (na edição) ou
+    /// fica sem desconto (no cadastro); zero tira o desconto.
+    /// </summary>
+    public decimal? DescontoManual { get; set; }
 }
 
 
@@ -98,6 +107,9 @@ public record RenovarPedidoDTO {
 
     public string? CupomCodigo { get; set; }
     public string? MetodoPagamento { get; set; }
+
+    /// <summary>Só admin: desconto avulso em reais no pedido da renovação.</summary>
+    public decimal? DescontoManual { get; set; }
 }
 
 public record ItemPedidoRenovarDTO {

@@ -26,6 +26,11 @@ public class AtualizarPedido(IPedidoRepository pedidoRepository,
             return;
         }
 
+        if (!PodeInformarDescontoManual(novoPedidoDto.DescontoManual, solicitante.Admin)) {
+            logger.LogWarning("Atualização negada: desconto manual informado por quem não é admin no pedido {PedidoId}.", pedido.Id);
+            return;
+        }
+
         pedido.RemoverCupom();
         pedido.DefinirMetodos(novoPedidoDto.MetodoPagamento, novoPedidoDto.MetodoEntrega);
 
@@ -110,6 +115,12 @@ public class AtualizarPedido(IPedidoRepository pedidoRepository,
                 AddNotification(UseCaseNotification.Create(UseCaseNotificationType.BadRequest, "Erro ao associar o cupom."));
                 return;
             }
+        }
+
+        // Null mantém o desconto manual que o pedido já tinha (é o que acontece quando o cliente edita).
+        if (!AplicarDescontoManual(pedido, novoPedidoDto.DescontoManual)) {
+            logger.LogWarning("Desconto manual recusado no pedido {PedidoId}: {Errors}", pedido.Id, AggregateErrors());
+            return;
         }
 
         try {

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using ProximoTurnoApi.Infrastructure.Models;
 using ProximoTurnoApi.Infrastructure.Services;
 
@@ -27,7 +28,13 @@ public class Pedido : BaseModel {
     public int? IdCupom { get; private set; }
     public Cupom? Cupom { get; private set; }
 
+    /// <summary>Desconto do cupom. Zera junto com o cupom (RemoverCupom).</summary>
     public decimal ValorDesconto { get; private set; } = 0;
+    /// <summary>
+    /// Desconto avulso, em reais, que só o admin informa, sem precisar de cupom. Soma com o do
+    /// cupom e não é zerado por RemoverCupom.
+    /// </summary>
+    public decimal DescontoManual { get; private set; } = 0;
     public StatusPedido Status { get; private set; }
     public string? MetodoPagamento { get; private set; }
     public string? MetodoEntrega { get; private set; }
@@ -344,10 +351,37 @@ public class Pedido : BaseModel {
         RegistrarAlteracao();
     }
 
+    /// <summary>
+    /// Define o desconto avulso do admin. Recusa valor negativo ou maior que o pedido já com o
+    /// cupom descontado (itens + entrega - cupom). Zero tira o desconto.
+    /// </summary>
+    public bool DefinirDescontoManual(decimal valor) {
+        Clear();
+        var maximo = ValorAntesDoDescontoManual();
+        if (valor < 0) {
+            AddNotification("PEDIDO", "O desconto manual não pode ser negativo.");
+        } else if (valor > maximo) {
+            var ptBr = CultureInfo.GetCultureInfo("pt-BR");
+            AddNotification("PEDIDO", $"O desconto manual ({valor.ToString("C2", ptBr)}) não pode ser maior que o valor do pedido ({maximo.ToString("C2", ptBr)}).");
+        }
+        if (!IsValid) {
+            return false;
+        }
+
+        DescontoManual = Math.Round(valor, 2);
+        CalcularTotal();
+        RegistrarAlteracao();
+        return true;
+    }
+
     public const decimal TAXA_ENTREGA = 8.0m;
 
-    public void CalcularTotal() {
+    private decimal ValorAntesDoDescontoManual() {
         decimal taxa = string.Equals(MetodoEntrega, "entrega", StringComparison.OrdinalIgnoreCase) ? TAXA_ENTREGA : 0;
-        _valorTotal = Math.Max(0, _items.Sum(i => i.Valor) + taxa - ValorDesconto);
+        return Math.Max(0, _items.Sum(i => i.Valor) + taxa - ValorDesconto);
+    }
+
+    public void CalcularTotal() {
+        _valorTotal = Math.Max(0, ValorAntesDoDescontoManual() - DescontoManual);
     }
 }
