@@ -20,6 +20,30 @@ public class ItemPedido : BaseModel {
     [Column("DATA_DEVOLUCAO")]
     public DateTime DataDevolucao { get; set; }
 
+    /// <summary>
+    /// Dono da cópia no momento da entrega, congelado junto com <see cref="PercentualParceiro"/>
+    /// para que mudanças posteriores no cadastro não alterem repasses passados. Null = da loja.
+    /// </summary>
+    [Column("ID_PARCEIRO")]
+    public int? IdParceiro { get; set; }
+
+    [Column("PERCENTUAL_PARCEIRO", TypeName = "decimal(5,2)")]
+    public decimal? PercentualParceiro { get; set; }
+
+    [ForeignKey(nameof(IdParceiro))]
+    public Parceiro? Parceiro { get; set; }
+
+    /// <summary>
+    /// Quando o admin marcou o repasse deste item como pago. Null = pendente.
+    /// Vem junto com <see cref="ValorRepassado"/>, o valor efetivamente pago, que não muda se o
+    /// pedido for alterado depois.
+    /// </summary>
+    [Column("DATA_REPASSE")]
+    public DateTime? DataRepasse { get; set; }
+
+    [Column("VALOR_REPASSADO", TypeName = "decimal(10,2)")]
+    public decimal? ValorRepassado { get; set; }
+
     [Column("STATUS")]
     public StatusPedido Status { get; set; }
 

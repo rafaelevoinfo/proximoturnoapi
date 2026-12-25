@@ -29,7 +29,14 @@ public class DatabaseContext(DbContextOptions<DatabaseContext> options) : Identi
             // (todos os antigos e os do cadastro público) não colidem entre si.
             b.HasIndex(c => c.Cpf).IsUnique();
             b.Property(c => c.Ativo).HasDefaultValue(true);
+            b.HasOne(c => c.Parceiro).WithMany().HasForeignKey(c => c.IdParceiro).OnDelete(DeleteBehavior.Restrict);
         });
+
+        modelBuilder.Entity<Parceiro>(b => {
+            b.Property(p => p.Ativo).HasDefaultValue(true);
+        });
+        modelBuilder.Entity<JogoCopia>()
+            .HasOne(c => c.Parceiro).WithMany().HasForeignKey(c => c.IdParceiro).OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Categoria>(b => {
             b.HasMany(c => c.Periodos)
@@ -218,6 +225,9 @@ public class DatabaseContext(DbContextOptions<DatabaseContext> options) : Identi
 
         modelBuilder.Entity<ItemPedido>()
             .Property(i => i.Status).HasConversion<short>();
+
+        modelBuilder.Entity<ItemPedido>()
+            .HasOne(i => i.Parceiro).WithMany().HasForeignKey(i => i.IdParceiro).OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureListaDesejos(ModelBuilder modelBuilder) {
@@ -301,6 +311,7 @@ public class DatabaseContext(DbContextOptions<DatabaseContext> options) : Identi
     public DbSet<Categoria> Categorias { get; set; }
     public DbSet<Pedido> Pedidos { get; set; }
     public DbSet<Tag> Tags { get; set; }
+    public DbSet<Parceiro> Parceiros { get; set; }
     public DbSet<ItemPedido> ItemPedidos { get; set; }
     public DbSet<ItemListaDesejos> ItensListaDesejos { get; set; }
     public DbSet<Comentario> Comentarios { get; set; }

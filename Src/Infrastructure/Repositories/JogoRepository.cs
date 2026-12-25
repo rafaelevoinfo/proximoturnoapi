@@ -128,7 +128,8 @@ public class JogoRepository : BaseRepository, IJogoRepository {
             .Include(j => j.Tags)
             .Include(j => j.Links)
             .Include(j => j.Fotos)
-            .Include(j => j.Copias)
+            .Include(j => j.Copias)!
+                .ThenInclude(c => c.Parceiro)
             .AsTracking()
             .FirstOrDefaultAsync(j => j.Id == id);
     }

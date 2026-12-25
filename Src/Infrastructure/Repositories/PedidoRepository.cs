@@ -93,6 +93,10 @@ public class PedidoRepository(DatabaseContext dbContext) : BaseRepository(dbCont
             .Include(p => p.Items)!
                 .ThenInclude(j => j.JogoCopia)
                     .ThenInclude(jc => jc.Jogo)
+            // Entregar/Renovar congelam no item o percentual padrão do parceiro da cópia.
+            .Include(p => p.Items)!
+                .ThenInclude(j => j.JogoCopia)
+                    .ThenInclude(jc => jc.Parceiro)
             .AsTracking()
             .FirstOrDefaultAsync(p => p.Id == id);
     }

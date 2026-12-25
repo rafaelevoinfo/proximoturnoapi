@@ -126,11 +126,12 @@ public class ClientesController(ILogger<ClientesController> logger,
                 return Unauthorized();
             }
             var idCliente = await _repository.GetIdByEmailAsync(user.Email ?? "");
-            if (idCliente != id && !await _userManager.IsInRoleAsync(user, Roles.Admin)) {
+            var isAdmin = await _userManager.IsInRoleAsync(user, Roles.Admin);
+            if (idCliente != id && !isAdmin) {
                 _logger.LogWarning("Usuário logado tentou atualizar o perfil de outro cliente.");
                 return Forbid();
             }
-            var result = await _atualizarClienteUseCase.ExecuteAsync(cliente);
+            var result = await _atualizarClienteUseCase.ExecuteAsync(cliente, podeAlterarParceiro: isAdmin);
             if (!result) {
                 return BadRequest(ApiResultDTO<ClienteDTO>.CreateFailureResult(_atualizarClienteUseCase.AggregateErrors()));
             }
@@ -145,7 +146,7 @@ public class ClientesController(ILogger<ClientesController> logger,
             // seria possível criar contas em nome de terceiros sem que o dono do e-mail seja avisado.
             var enviarEmailAtivacao = enviarEmail || !User.IsInRole(Roles.Admin);
 
-            var idCliente = await _cadastroClienteUseCase.ExecuteAsync(clienteDto, enviarEmailAtivacao);
+            var idCliente = await _cadastroClienteUseCase.ExecuteAsync(clienteDto, enviarEmailAtivacao, podeDefinirParceiro: User.IsInRole(Roles.Admin));
             if (idCliente == 0) {
                 return BadRequest(ApiResultDTO<ClienteDTO>.CreateFailureResult(_cadastroClienteUseCase.AggregateErrors()));
             }

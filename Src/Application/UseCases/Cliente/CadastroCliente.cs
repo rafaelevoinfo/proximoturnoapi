@@ -10,11 +10,13 @@ namespace ProximoTurnoApi.Application.UseCases;
 
 public class CadastroCliente(
     IClienteRepository _repository,
+    IParceiroRepository _parceiroRepository,
     UserManager<Usuario> _userManager,
     IResetSenhaLinkService _resetSenhaLinkService,
     IEmailService _emailService,
     ILogger<CadastroCliente> logger) : UseCaseBasico {
-    public async Task<int> ExecuteAsync(ClienteDTO clienteDto, bool enviarEmailAtivacao = true) {
+    /// <param name="podeDefinirParceiro">Só o admin: no cadastro público o vínculo com parceiro é ignorado.</param>
+    public async Task<int> ExecuteAsync(ClienteDTO clienteDto, bool enviarEmailAtivacao = true, bool podeDefinirParceiro = false) {
         logger.LogInformation("Iniciando cadastro de novo cliente: {Nome} ({Email})", clienteDto.Nome, clienteDto.Email);
         var filtro = new FiltroClienteDTO {
             Email = clienteDto.Email
@@ -50,10 +52,17 @@ public class CadastroCliente(
             }
         }
 
+        if (podeDefinirParceiro && clienteDto.IdParceiro is int idParceiro && !await _parceiroRepository.ExistsAsync(idParceiro)) {
+            AddNotification(UseCaseNotification.Create(UseCaseNotificationType.BadRequest, $"Parceiro #{idParceiro} não encontrado."));
+        }
+
         if (!IsValid)
             return 0;
 
         var cliente = clienteDto.ToModel();
+        if (podeDefinirParceiro) {
+            cliente.IdParceiro = clienteDto.IdParceiro;
+        }
         await _repository.StartTransactionAsync();
         try {
             await _repository.AddAsync(cliente);

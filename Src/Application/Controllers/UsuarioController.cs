@@ -24,14 +24,15 @@ public class UsuarioController(ILogger<UsuarioController> logger, UserManager<Us
                 return NotFound();
             }
 
-            var idCliente = await _clienteRepository.GetIdByEmailAsync(user.Email ?? "");
+            var cliente = await _clienteRepository.GetByEmailAsync(user.Email ?? "");
 
             var usuarioDto = new UsuarioDTO() {
                 Id = user.Id,
                 Nome = user.Nome ?? user.Email ?? "",
                 Email = user.Email ?? "",
                 IsAdmin = await _userManager.IsInRoleAsync(user, Roles.Admin),
-                IdCliente = idCliente
+                IdCliente = cliente?.Id,
+                IdParceiro = cliente?.IdParceiro
             };
             return Ok(ApiResultDTO<UsuarioDTO>.CreateSuccessResult(usuarioDto));
         });

@@ -11,13 +11,42 @@ namespace ProximoTurnoApi.Tests.Domain;
 
 public class CadastroJogoTests {
     private const string MensagemDuplicado = "Já existe um jogo com o mesmo nome.";
+    private static readonly FakeParceiroRepository Parceiros = new() { Parceiros = { new Parceiro { Id = 1, Nome = "Ana", PercentualPadrao = 50m } } };
+
+    [Fact]
+    public async Task Cadastro_CopiaComParceiroInexistente_Recusa() {
+        var jogoRepo = new FakeJogoRepository();
+        var useCase = Montar(jogoRepo);
+        var jogoDto = NovoJogo("Azul");
+        jogoDto.Copias = [new CopiaJogoDTO { Status = StatusJogo.Disponivel, IdParceiro = 99 }];
+
+        var id = await useCase.ExecuteAsync(jogoDto);
+
+        Assert.Equal(0, id);
+        Assert.Contains(useCase.Notifications, n => n.Message == "Parceiro #99 não encontrado.");
+    }
+
+    [Fact]
+    public async Task Cadastro_CopiaComParceiroExistente_Grava() {
+        var jogoRepo = new FakeJogoRepository();
+        var useCase = Montar(jogoRepo);
+        var jogoDto = NovoJogo("Azul");
+        jogoDto.Copias = [new CopiaJogoDTO { Status = StatusJogo.Disponivel, IdParceiro = 1, PercentualParceiro = 30m }];
+
+        var id = await useCase.ExecuteAsync(jogoDto);
+
+        Assert.True(useCase.IsValid);
+        var copia = Assert.Single(jogoRepo.Salvo!.Copias!);
+        Assert.Equal(1, copia.IdParceiro);
+        Assert.Equal(30m, copia.PercentualParceiro);
+    }
 
     private static CadastroJogo Montar(FakeJogoRepository jogoRepo) =>
         Montar(jogoRepo, new FakeManualQueue());
 
     private static CadastroJogo Montar(FakeJogoRepository jogoRepo, FakeManualQueue manualQueue) {
         var tagRepo = new FakeTagRepository();
-        return new CadastroJogo(jogoRepo, tagRepo, manualQueue, NullLogger<CadastroJogo>.Instance);
+        return new CadastroJogo(jogoRepo, tagRepo, manualQueue, Parceiros, NullLogger<CadastroJogo>.Instance);
     }
 
     private static JogoDTO NovoJogo(string nome) => new() {
