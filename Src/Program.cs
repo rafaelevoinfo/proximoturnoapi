@@ -218,6 +218,7 @@ builder.Services.AddHostedService<LembreteDevolucaoBackgroundService>();
 builder.Services.AddScoped<EnviarAlertaPedidosAtrasados>();
 builder.Services.AddHostedService<AlertaPedidosAtrasadosBackgroundService>();
 builder.Services.AddScoped<ObterRelatorioFaturamento>();
+builder.Services.AddScoped<ObterRelatorioParceiros>();
 builder.Services.AddScoped<ObterRelatorioCustosIa>();
 builder.Services.AddSingleton(ArquivosLogOptions.DaConfiguracao(builder.Configuration, Directory.GetCurrentDirectory()));
 builder.Services.AddScoped<ConsultarLogs>();
