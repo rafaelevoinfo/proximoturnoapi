@@ -54,8 +54,10 @@ quanto repassar a cada parceiro, e o parceiro precisa conferir isso sozinho, ven
 - API (.NET): entidade `Parceiro` (tabela PARCEIRO); `JogoCopia` ganha `ID_PARCEIRO` e `PERCENTUAL_PARCEIRO`
   (opcionais); `ItemPedido` ganha `ID_PARCEIRO` e `PERCENTUAL_PARCEIRO` (congelados); `Cliente` ganha
   `ID_PARCEIRO` (vínculo do login). Migração EF.
-- Nova role `Parceiro`, atribuída/removida ao vincular/desvincular o cliente. O endpoint do relatório de
-  parceiros aceita Admin e Parceiro; para Parceiro o filtro pelo próprio parceiro é imposto no servidor.
+- Sem role nova (decisão do plano: evita manter role e vínculo sincronizados). O usuário é parceiro quando o
+  cliente do seu e-mail tem `ID_PARCEIRO`; `/api/usuario/logado` passa a devolver `IdParceiro`. O endpoint do
+  relatório de parceiros exige login: Admin vê todos (ou filtra), parceiro vê só o seu (filtro imposto no
+  servidor), qualquer outro recebe 403. Só o admin pode gravar o vínculo cliente↔parceiro.
 - Portal (Next.js): página admin de parceiros, campos na cópia do formulário de jogo, campo no cadastro de
   cliente, nova seção no dashboard de faturamento; o parceiro acessa uma versão restrita.
 
