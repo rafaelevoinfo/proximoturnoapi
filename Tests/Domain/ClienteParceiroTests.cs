@@ -18,7 +18,7 @@ public class ClienteParceiroTests {
         return (new AtualizarCliente(repo, Parceiros(), NullLogger<AtualizarCliente>.Instance), cliente);
     }
 
-    private static ClienteDTO DtoDe(Cliente c, int? idParceiro) => ClienteDTO.FromModel(c) with { IdParceiro = idParceiro };
+    private static ClienteDTO DtoDe(Cliente c, int? idParceiro) => ClienteDTO.FromModel(c) with { IdParceiro = idParceiro, AlterarParceiro = true };
 
     [Fact]
     public void Cadastro_ToModelNaoCopiaParceiro() {
@@ -63,5 +63,15 @@ public class ClienteParceiroTests {
 
         Assert.Contains(useCase.Notifications, n => n.Message == "Parceiro #99 não encontrado.");
         Assert.Null(cliente.IdParceiro);
+    }
+
+    [Fact]
+    public async Task Atualizar_AdminSemPedirAlteracao_MantemParceiro() {
+        var (useCase, cliente) = MontarAtualizacao(1);
+        var dto = ClienteDTO.FromModel(cliente) with { IdParceiro = null, AlterarParceiro = false };
+
+        Assert.True(await useCase.ExecuteAsync(dto, podeAlterarParceiro: true));
+
+        Assert.Equal(1, cliente.IdParceiro);
     }
 }

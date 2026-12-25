@@ -75,4 +75,26 @@ public class SalvarParceiroTests {
         Assert.Equal("pix@x", p.ChavePix);
         Assert.False(p.Ativo);
     }
+
+    [Theory]
+    [InlineData("Telefone", "+55 (11) 98765-4321", "O telefone deve ter no máximo 15 caracteres.")]
+    [InlineData("Nome", null, "O nome deve ter no máximo 100 caracteres.")]
+    [InlineData("ChavePix", null, "A chave PIX deve ter no máximo 100 caracteres.")]
+    [InlineData("Email", null, "O e-mail deve ter no máximo 100 caracteres.")]
+    public async Task CampoMaiorQueAColuna_RecusaComMensagem(string campo, string? valor, string mensagem) {
+        var (useCase, repo) = Montar();
+        valor ??= new string('a', 101);
+        var dto = campo switch {
+            "Telefone" => Dto() with { Telefone = valor },
+            "Nome" => Dto(nome: valor),
+            "ChavePix" => Dto() with { ChavePix = valor },
+            _ => Dto() with { Email = valor },
+        };
+
+        var id = await useCase.ExecuteAsync(dto);
+
+        Assert.Equal(0, id);
+        Assert.Contains(useCase.Notifications, n => n.Message == mensagem);
+        Assert.Empty(repo.Parceiros);
+    }
 }

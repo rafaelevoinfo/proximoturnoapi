@@ -46,6 +46,11 @@ public record ClienteDTO {
     public bool Ativo { get; set; } = true;
     /// <summary>Parceiro vinculado ao login. ToModel/UpdateModel não copiam: só o admin grava, pelo use case.</summary>
     public int? IdParceiro { get; set; }
+    /// <summary>
+    /// Só com true o admin grava <see cref="IdParceiro"/> na atualização. Sem isso, um PUT que
+    /// não traz o campo (ex.: o admin editando o próprio perfil) apagaria o vínculo sem aviso.
+    /// </summary>
+    public bool AlterarParceiro { get; set; }
 
     /// <summary>
     /// Indica se o usuário do Identity consegue efetuar login: existe, já definiu uma senha

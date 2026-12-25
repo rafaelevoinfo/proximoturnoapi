@@ -15,6 +15,10 @@ public class SalvarParceiro(IParceiroRepository _repository, ILogger<SalvarParce
         if (dto.PercentualPadrao < PercentualMinimo || dto.PercentualPadrao > PercentualMaximo) {
             AddNotification(UseCaseNotification.Create(UseCaseNotificationType.BadRequest, "O percentual padrão deve estar entre 0 e 100."));
         }
+        Tamanho(dto.Nome, 100, "O nome deve ter no máximo 100 caracteres.");
+        Tamanho(dto.Telefone, 15, "O telefone deve ter no máximo 15 caracteres.");
+        Tamanho(dto.Email, 100, "O e-mail deve ter no máximo 100 caracteres.");
+        Tamanho(dto.ChavePix, 100, "A chave PIX deve ter no máximo 100 caracteres.");
         if (!IsValid) {
             return 0;
         }
@@ -29,5 +33,12 @@ public class SalvarParceiro(IParceiroRepository _repository, ILogger<SalvarParce
         await _repository.SaveAsync(parceiro);
         logger.LogInformation("Parceiro {ParceiroId} ({Nome}) salvo.", parceiro.Id, parceiro.Nome);
         return parceiro.Id;
+    }
+
+    /// <summary>Limites das colunas: acima deles o MySQL recusaria com erro genérico.</summary>
+    private void Tamanho(string? valor, int maximo, string mensagem) {
+        if (valor is not null && valor.Trim().Length > maximo) {
+            AddNotification(UseCaseNotification.Create(UseCaseNotificationType.BadRequest, mensagem));
+        }
     }
 }
