@@ -62,6 +62,7 @@ builder.Services.AddSingleton<ICategoriaPeriodoCache, CategoriaPeriodoCache>();
 builder.Services.AddHostedService<CategoriaPeriodoCacheWarmup>();
 builder.Services.AddScoped<IPedidoRepository, PedidoRepository>();
 builder.Services.AddScoped<ITagRepository, TagRepository>();
+builder.Services.AddScoped<IParceiroRepository, ParceiroRepository>();
 builder.Services.AddScoped<IListaDesejosRepository, ListaDesejosRepository>();
 builder.Services.AddScoped<ICupomRepository, CupomRepository>();
 builder.Services.AddScoped<IConfiguracaoLojaRepository, ConfiguracaoLojaRepository>();
@@ -253,6 +254,7 @@ builder.Services.AddScoped<ObterJogo>();
 
 // Tag
 builder.Services.AddScoped<CadastroTag>();
+builder.Services.AddScoped<SalvarParceiro>();
 builder.Services.AddScoped<AtualizarTag>();
 
 // Push

@@ -20,6 +20,19 @@ public class ItemPedido : BaseModel {
     [Column("DATA_DEVOLUCAO")]
     public DateTime DataDevolucao { get; set; }
 
+    /// <summary>
+    /// Dono da cópia no momento da entrega, congelado junto com <see cref="PercentualParceiro"/>
+    /// para que mudanças posteriores no cadastro não alterem repasses passados. Null = da loja.
+    /// </summary>
+    [Column("ID_PARCEIRO")]
+    public int? IdParceiro { get; set; }
+
+    [Column("PERCENTUAL_PARCEIRO", TypeName = "decimal(5,2)")]
+    public decimal? PercentualParceiro { get; set; }
+
+    [ForeignKey(nameof(IdParceiro))]
+    public Parceiro? Parceiro { get; set; }
+
     [Column("STATUS")]
     public StatusPedido Status { get; set; }
 

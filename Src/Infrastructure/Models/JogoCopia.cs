@@ -39,6 +39,17 @@ public class JogoCopia : BaseModel {
     [ConcurrencyCheck]
     public StatusJogo Status { get; set; }
 
+    /// <summary>Dono da cópia. Null = cópia da loja.</summary>
+    [Column("ID_PARCEIRO")]
+    public int? IdParceiro { get; set; }
+
+    /// <summary>Percentual de repasse desta cópia. Null = usa o padrão do parceiro.</summary>
+    [Column("PERCENTUAL_PARCEIRO", TypeName = "decimal(5,2)")]
+    public decimal? PercentualParceiro { get; set; }
+
+    [ForeignKey(nameof(IdParceiro))]
+    public Parceiro? Parceiro { get; set; }
+
     [ForeignKey(nameof(IdJogo))]
     public Jogo? Jogo { get; set; } = null!;
 }

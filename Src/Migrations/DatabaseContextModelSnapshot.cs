@@ -413,6 +413,10 @@ namespace ProximoTurnoApi.Migrations
                         .HasColumnType("varchar(400)")
                         .HasColumnName("ENDERECO");
 
+                    b.Property<int?>("IdParceiro")
+                        .HasColumnType("int")
+                        .HasColumnName("ID_PARCEIRO");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -432,6 +436,8 @@ namespace ProximoTurnoApi.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("IdParceiro");
 
                     b.HasIndex("Telefone")
                         .IsUnique();
@@ -723,6 +729,10 @@ namespace ProximoTurnoApi.Migrations
                         .HasColumnType("int")
                         .HasColumnName("ID_JOGO_COPIA");
 
+                    b.Property<int?>("IdParceiro")
+                        .HasColumnType("int")
+                        .HasColumnName("ID_PARCEIRO");
+
                     b.Property<int>("IdPedido")
                         .HasColumnType("int")
                         .HasColumnName("ID_PEDIDO");
@@ -730,6 +740,10 @@ namespace ProximoTurnoApi.Migrations
                     b.Property<int>("IdPeriodo")
                         .HasColumnType("int")
                         .HasColumnName("ID_PERIODO");
+
+                    b.Property<decimal?>("PercentualParceiro")
+                        .HasColumnType("decimal(5,2)")
+                        .HasColumnName("PERCENTUAL_PARCEIRO");
 
                     b.Property<short>("Status")
                         .HasColumnType("smallint")
@@ -742,6 +756,8 @@ namespace ProximoTurnoApi.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("IdJogoCopia");
+
+                    b.HasIndex("IdParceiro");
 
                     b.HasIndex("IdPedido");
 
@@ -816,6 +832,14 @@ namespace ProximoTurnoApi.Migrations
                         .HasColumnType("int")
                         .HasColumnName("ID_JOGO");
 
+                    b.Property<int?>("IdParceiro")
+                        .HasColumnType("int")
+                        .HasColumnName("ID_PARCEIRO");
+
+                    b.Property<decimal?>("PercentualParceiro")
+                        .HasColumnType("decimal(5,2)")
+                        .HasColumnName("PERCENTUAL_PARCEIRO");
+
                     b.Property<short>("Status")
                         .IsConcurrencyToken()
                         .HasColumnType("smallint")
@@ -824,6 +848,8 @@ namespace ProximoTurnoApi.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("IdJogo");
+
+                    b.HasIndex("IdParceiro");
 
                     b.ToTable("JOGO_COPIA");
                 });
@@ -971,6 +997,49 @@ namespace ProximoTurnoApi.Migrations
                         .IsUnique();
 
                     b.ToTable("JOGO_LINK_INDEXACAO");
+                });
+
+            modelBuilder.Entity("ProximoTurnoApi.Infrastructure.Models.Parceiro", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true)
+                        .HasColumnName("ATIVO");
+
+                    b.Property<string>("ChavePix")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("CHAVE_PIX");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("EMAIL");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("NOME");
+
+                    b.Property<decimal>("PercentualPadrao")
+                        .HasColumnType("decimal(5,2)")
+                        .HasColumnName("PERCENTUAL_PADRAO");
+
+                    b.Property<string>("Telefone")
+                        .HasMaxLength(15)
+                        .HasColumnType("varchar(15)")
+                        .HasColumnName("TELEFONE");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PARCEIRO");
                 });
 
             modelBuilder.Entity("ProximoTurnoApi.Infrastructure.Models.Tag", b =>
@@ -1288,6 +1357,16 @@ namespace ProximoTurnoApi.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ProximoTurnoApi.Infrastructure.Models.Cliente", b =>
+                {
+                    b.HasOne("ProximoTurnoApi.Infrastructure.Models.Parceiro", "Parceiro")
+                        .WithMany()
+                        .HasForeignKey("IdParceiro")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Parceiro");
+                });
+
             modelBuilder.Entity("ProximoTurnoApi.Infrastructure.Models.Comentario", b =>
                 {
                     b.HasOne("ProximoTurnoApi.Infrastructure.Models.Cliente", "Cliente")
@@ -1354,6 +1433,11 @@ namespace ProximoTurnoApi.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("ProximoTurnoApi.Infrastructure.Models.Parceiro", "Parceiro")
+                        .WithMany()
+                        .HasForeignKey("IdParceiro")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ProximoTurnoApi.Domain.Pedido", null)
                         .WithMany("Items")
                         .HasForeignKey("IdPedido")
@@ -1361,6 +1445,8 @@ namespace ProximoTurnoApi.Migrations
                         .IsRequired();
 
                     b.Navigation("JogoCopia");
+
+                    b.Navigation("Parceiro");
                 });
 
             modelBuilder.Entity("ProximoTurnoApi.Infrastructure.Models.Jogo", b =>
@@ -1382,7 +1468,14 @@ namespace ProximoTurnoApi.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("ProximoTurnoApi.Infrastructure.Models.Parceiro", "Parceiro")
+                        .WithMany()
+                        .HasForeignKey("IdParceiro")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Jogo");
+
+                    b.Navigation("Parceiro");
                 });
 
             modelBuilder.Entity("ProximoTurnoApi.Infrastructure.Models.JogoFoto", b =>

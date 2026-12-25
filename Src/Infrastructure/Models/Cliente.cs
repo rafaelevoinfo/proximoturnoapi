@@ -36,6 +36,13 @@ public class Cliente : BaseModel {
     [Column("ACEITA_RECEBER_OFERTAS")]
     public bool AceitaReceberOfertas { get; set; }
 
+    /// <summary>Parceiro vinculado ao login deste cliente: ele vê o repasse das cópias desse parceiro. Só o admin grava.</summary>
+    [Column("ID_PARCEIRO")]
+    public int? IdParceiro { get; set; }
+
+    [ForeignKey(nameof(IdParceiro))]
+    public Parceiro? Parceiro { get; set; }
+
     [Column("ATIVO")]
     public bool Ativo { get; set; } = true;
 
