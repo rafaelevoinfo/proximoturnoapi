@@ -12,7 +12,7 @@ namespace ProximoTurnoApi.Tests.Domain;
 public class AtualizarJogoTests {
 
     private static AtualizarJogo Montar(FakeJogoRepository jogoRepo, FakeManualQueue manualQueue) =>
-        new(jogoRepo, new FakeTagRepository(), manualQueue, NullLogger<AtualizarJogo>.Instance);
+        new(jogoRepo, new FakeTagRepository(), manualQueue, new FakeParceiroRepository(), NullLogger<AtualizarJogo>.Instance);
 
     [Fact]
     public async Task RemoverUmLinkDeDois_EnfileiraOLinkRemovidoComOIdDoJogoCerto() {

@@ -160,9 +160,29 @@ public class Pedido : BaseModel {
                 ? FimDoDia(dataFixa.Value)
                 : CalcularDataDevolucao(cache.GetQuantidadeDias(item.IdPeriodo));
             item.JogoCopia.Status = StatusJogo.Alugado;
+            CongelarRepasse(item);
         }
         RegistrarAlteracao();
         return true;
+    }
+
+    /// <summary>
+    /// Grava no item o dono da cópia e o percentual vigente (o da cópia, senão o padrão do
+    /// parceiro). Depois disso, mudar o cadastro não altera o repasse deste item.
+    /// Exige a cópia carregada com <see cref="JogoCopia.Parceiro"/> quando ela tem dono.
+    /// </summary>
+    private static void CongelarRepasse(ItemPedido item) {
+        var copia = item.JogoCopia;
+        item.IdParceiro = copia.IdParceiro;
+        if (copia.IdParceiro is null) {
+            item.PercentualParceiro = null;
+            return;
+        }
+        var percentual = copia.PercentualParceiro ?? copia.Parceiro?.PercentualPadrao;
+        if (percentual is null) {
+            throw new InvalidOperationException($"A cópia #{copia.Id} tem parceiro, mas o parceiro não foi carregado para calcular o repasse.");
+        }
+        item.PercentualParceiro = percentual;
     }
 
     public bool Cancelar() {

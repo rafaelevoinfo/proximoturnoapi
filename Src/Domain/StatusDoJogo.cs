@@ -50,7 +50,9 @@ public static class StatusDoJogo {
             : status;
 
     /// <summary>A cópia como o admin a deixou no formulário do jogo. Id 0 é cópia nova.</summary>
-    public readonly record struct CopiaDesejada(int Id, StatusJogo Status);
+    /// <param name="IdParceiro">Dono da cópia; null = da loja.</param>
+    /// <param name="PercentualParceiro">Percentual de repasse da cópia; null = padrão do parceiro. Só com parceiro.</param>
+    public readonly record struct CopiaDesejada(int Id, StatusJogo Status, int? IdParceiro = null, decimal? PercentualParceiro = null);
 
     /// <summary>
     /// Aplica às cópias do jogo o que o admin deixou no formulário: cria as novas, troca o
@@ -71,9 +73,25 @@ public static class StatusDoJogo {
         static bool DoPedido(StatusJogo s) => s is StatusJogo.Reservado or StatusJogo.Alugado;
         static string Situacao(StatusJogo s) => s == StatusJogo.Reservado ? "reservada num pedido" : "alugada";
 
+        foreach (var desejada in desejadas) {
+            var qual = desejada.Id == 0 ? "nova" : $"#{desejada.Id}";
+            if (desejada.PercentualParceiro is decimal pct) {
+                if (desejada.IdParceiro is null) {
+                    erros.Add($"Informe o parceiro da cópia {qual} para definir o percentual.");
+                } else if (pct < 0m || pct > 100m) {
+                    erros.Add($"O percentual da cópia {qual} deve estar entre 0 e 100.");
+                }
+            }
+        }
+
         var mudancas = new List<(JogoCopia Copia, StatusJogo Status)>();
+        var donos = new List<(JogoCopia Copia, CopiaDesejada Desejada)>();
         foreach (var desejada in desejadas.Where(d => d.Id != 0)) {
             var copia = atuais.FirstOrDefault(c => c.Id == desejada.Id);
+            if (copia is not null) {
+                // O dono pode mudar em qualquer status: o repasse fica congelado no item na entrega.
+                donos.Add((copia, desejada));
+            }
             if (copia is null) {
                 erros.Add($"A cópia #{desejada.Id} não pertence a este jogo.");
             } else if (copia.Status != desejada.Status) {
@@ -108,9 +126,24 @@ public static class StatusDoJogo {
         foreach (var (copia, status) in mudancas) {
             copia.Status = status;
         }
+        foreach (var (copia, desejada) in donos) {
+            AplicarDono(copia, desejada);
+        }
         foreach (var nova in novas) {
-            atuais.Add(new JogoCopia { Status = nova.Status });
+            var copia = new JogoCopia { Status = nova.Status };
+            AplicarDono(copia, nova);
+            atuais.Add(copia);
         }
         return erros;
+    }
+
+    private static void AplicarDono(JogoCopia copia, CopiaDesejada desejada) {
+        if (copia.IdParceiro != desejada.IdParceiro) {
+            copia.Parceiro = null; // a navegação antiga apontaria para o dono anterior
+        }
+        copia.IdParceiro = desejada.IdParceiro;
+        copia.PercentualParceiro = desejada.IdParceiro is null || desejada.PercentualParceiro is null
+            ? null
+            : Math.Round(desejada.PercentualParceiro.Value, 2);
     }
 }

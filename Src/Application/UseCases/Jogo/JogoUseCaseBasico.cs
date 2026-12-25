@@ -26,11 +26,23 @@ public class JogoUseCaseBasico : UseCaseBasico {
         }
 
         jogo.Copias ??= [];
-        var erros = StatusDoJogo.SincronizarCopias(jogo.Copias, copias.Select(c => new StatusDoJogo.CopiaDesejada(c.Id, c.Status)).ToList());
+        var erros = StatusDoJogo.SincronizarCopias(jogo.Copias, copias.Select(c => new StatusDoJogo.CopiaDesejada(c.Id, c.Status, c.IdParceiro, c.PercentualParceiro)).ToList());
         foreach (var erro in erros) {
             AddNotification(UseCaseNotification.Create(UseCaseNotificationType.BadRequest, erro));
         }
         return erros.Count == 0;
+    }
+
+    /// <summary>Cada parceiro informado nas cópias precisa existir.</summary>
+    protected async Task ValidarParceiros(List<CopiaJogoDTO>? copias, IParceiroRepository parceiroRepository) {
+        if (copias is null) {
+            return;
+        }
+        foreach (var idParceiro in copias.Where(c => c.IdParceiro is not null).Select(c => c.IdParceiro!.Value).Distinct()) {
+            if (!await parceiroRepository.ExistsAsync(idParceiro)) {
+                AddNotification(UseCaseNotification.Create(UseCaseNotificationType.BadRequest, $"Parceiro #{idParceiro} não encontrado."));
+            }
+        }
     }
 
     protected async Task ValidarTags(List<TagDTO>? tags, ILogger _logger) {

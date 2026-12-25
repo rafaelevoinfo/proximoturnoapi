@@ -8,6 +8,7 @@ namespace ProximoTurnoApi.Application.UseCases;
 public class CadastroJogo(IJogoRepository _jogoRepository,
                           ITagRepository _tagRepository,
                           IManualQueue _manualQueue,
+                          IParceiroRepository _parceiroRepository,
                           ILogger<CadastroJogo> _logger) : JogoUseCaseBasico(_jogoRepository, _tagRepository) {
 
     public async Task<int> ExecuteAsync(JogoDTO jogoDto) {
@@ -22,6 +23,7 @@ public class CadastroJogo(IJogoRepository _jogoRepository,
         await ValidarTags(jogoDto.Tags, _logger);
         await ValidarLinks(jogoDto.Links, _logger);
         await ValidarFotos(jogoDto.Fotos, _logger);
+        await ValidarParceiros(jogoDto.Copias, _parceiroRepository);
 
         var jogo = jogoDto.ToModel();
         SincronizarCopias(jogo, jogoDto.Copias);

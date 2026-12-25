@@ -6,7 +6,7 @@ using ProximoTurnoApi.Application.UseCases.RAG;
 
 namespace ProximoTurnoApi.Application.UseCases;
 
-public class AtualizarJogo(IJogoRepository _jogoRepository, ITagRepository _tagRepository, IManualQueue _manualQueue, ILogger<AtualizarJogo> _logger) : JogoUseCaseBasico(_jogoRepository, _tagRepository) {
+public class AtualizarJogo(IJogoRepository _jogoRepository, ITagRepository _tagRepository, IManualQueue _manualQueue, IParceiroRepository _parceiroRepository, ILogger<AtualizarJogo> _logger) : JogoUseCaseBasico(_jogoRepository, _tagRepository) {
 
     public async Task<bool> ExecuteAsync(JogoDTO jogoDto) {
         _logger.LogInformation("Iniciando atualização do jogo ID {JogoId} ({Nome}).", jogoDto.Id, jogoDto.Nome);
@@ -28,6 +28,7 @@ public class AtualizarJogo(IJogoRepository _jogoRepository, ITagRepository _tagR
         await ValidarTags(jogoDto.Tags, _logger);
         await ValidarLinks(jogoDto.Links, _logger);
         await ValidarFotos(jogoDto.Fotos, _logger);
+        await ValidarParceiros(jogoDto.Copias, _parceiroRepository);
         SincronizarCopias(jogo, jogoDto.Copias);
 
         if (!IsValid)
