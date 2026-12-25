@@ -725,6 +725,10 @@ namespace ProximoTurnoApi.Migrations
                         .HasColumnType("datetime(6)")
                         .HasColumnName("DATA_LEMBRETE_DEVOLUCAO");
 
+                    b.Property<DateTime?>("DataRepasse")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("DATA_REPASSE");
+
                     b.Property<int>("IdJogoCopia")
                         .HasColumnType("int")
                         .HasColumnName("ID_JOGO_COPIA");
@@ -752,6 +756,10 @@ namespace ProximoTurnoApi.Migrations
                     b.Property<decimal>("Valor")
                         .HasColumnType("decimal(18,2)")
                         .HasColumnName("VALOR");
+
+                    b.Property<decimal?>("ValorRepassado")
+                        .HasColumnType("decimal(10,2)")
+                        .HasColumnName("VALOR_REPASSADO");
 
                     b.HasKey("Id");
 

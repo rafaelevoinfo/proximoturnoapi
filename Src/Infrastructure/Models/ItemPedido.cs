@@ -33,6 +33,17 @@ public class ItemPedido : BaseModel {
     [ForeignKey(nameof(IdParceiro))]
     public Parceiro? Parceiro { get; set; }
 
+    /// <summary>
+    /// Quando o admin marcou o repasse deste item como pago. Null = pendente.
+    /// Vem junto com <see cref="ValorRepassado"/>, o valor efetivamente pago, que não muda se o
+    /// pedido for alterado depois.
+    /// </summary>
+    [Column("DATA_REPASSE")]
+    public DateTime? DataRepasse { get; set; }
+
+    [Column("VALOR_REPASSADO", TypeName = "decimal(10,2)")]
+    public decimal? ValorRepassado { get; set; }
+
     [Column("STATUS")]
     public StatusPedido Status { get; set; }
 

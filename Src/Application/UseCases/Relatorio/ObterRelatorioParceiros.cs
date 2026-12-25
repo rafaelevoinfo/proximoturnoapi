@@ -7,7 +7,8 @@ namespace ProximoTurnoApi.Application.UseCases;
 
 /// <summary>Pedido já carregado para o cálculo do repasse. DescontoTotal = cupom + desconto manual.</summary>
 public record PedidoRepasse(int IdPedido, DateTime DataEntrega, decimal DescontoTotal, List<ItemPedidoRepasse> Itens);
-public record ItemPedidoRepasse(int IdItem, string NomeJogo, decimal Valor, bool Cancelado, int? IdParceiro, string? NomeParceiro, decimal? Percentual);
+public record ItemPedidoRepasse(int IdItem, string NomeJogo, decimal Valor, bool Cancelado, int? IdParceiro, string? NomeParceiro, decimal? Percentual,
+    DateTime? DataRepasse = null, decimal? ValorRepassado = null);
 
 /// <summary>
 /// Repasse aos parceiros dos pedidos entregues no período (mesmo critério do faturamento:
@@ -36,7 +37,9 @@ public class ObterRelatorioParceiros(DatabaseContext dbContext) : UseCaseBasico 
                     i.Status == StatusPedido.Cancelado,
                     i.IdParceiro,
                     i.Parceiro != null ? i.Parceiro.Nome : null,
-                    i.PercentualParceiro)).ToList()))
+                    i.PercentualParceiro,
+                    i.DataRepasse,
+                    i.ValorRepassado)).ToList()))
             .ToListAsync();
 
         return Montar(pedidos, idParceiro);
@@ -55,14 +58,16 @@ public class ObterRelatorioParceiros(DatabaseContext dbContext) : UseCaseBasico 
                 }
                 var origem = pedido.Itens.First(i => i.IdItem == r.IdItem);
                 itens.Add(new ItemRepasseDTO(pedido.IdPedido, pedido.DataEntrega, id, origem.NomeParceiro ?? $"Parceiro #{id}",
-                    origem.NomeJogo, r.Valor, r.Desconto, r.Liquido, r.Percentual ?? 0m, r.Repasse));
+                    origem.NomeJogo, r.Valor, r.Desconto, r.Liquido, r.Percentual ?? 0m, r.Repasse,
+                    r.IdItem, origem.DataRepasse, origem.DataRepasse is null ? null : origem.ValorRepassado ?? 0m));
             }
         }
 
         var resumo = itens
             .GroupBy(i => i.IdParceiro)
             .Select(g => new ResumoParceiroDTO(g.Key, g.First().NomeParceiro, g.Count(),
-                g.Sum(i => i.Valor), g.Sum(i => i.Desconto), g.Sum(i => i.ValorLiquido), g.Sum(i => i.Repasse)))
+                g.Sum(i => i.Valor), g.Sum(i => i.Desconto), g.Sum(i => i.ValorLiquido), g.Sum(i => i.Repasse),
+                Repassado(g), Pendente(g)))
             .OrderByDescending(p => p.Repasse)
             .ThenBy(p => p.NomeParceiro)
             .ToList();
@@ -71,7 +76,16 @@ public class ObterRelatorioParceiros(DatabaseContext dbContext) : UseCaseBasico 
             itens.Sum(i => i.Valor),
             itens.Sum(i => i.Desconto),
             itens.Sum(i => i.Repasse),
+            Repassado(itens),
+            Pendente(itens),
             resumo,
             itens.OrderByDescending(i => i.DataEntrega).ThenByDescending(i => i.IdPedido).ToList());
     }
+
+    /// <summary>Já pago: soma o valor gravado na marcação, não o calculado hoje.</summary>
+    private static decimal Repassado(IEnumerable<ItemRepasseDTO> itens) =>
+        itens.Where(i => i.DataRepasse is not null).Sum(i => i.ValorRepassado ?? 0m);
+
+    private static decimal Pendente(IEnumerable<ItemRepasseDTO> itens) =>
+        itens.Where(i => i.DataRepasse is null).Sum(i => i.Repasse);
 }

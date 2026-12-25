@@ -86,4 +86,38 @@ public class ObterRelatorioParceirosTests {
 
         Assert.DoesNotContain(props, n => n.Contains("Cliente", StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public void ItemRepassado_SomaEmRepassadoComValorPago_PendenteSoOsOutros() {
+        var pago = new DateTime(2026, 12, 20);
+        var r = ObterRelatorioParceiros.Montar([
+            Pedido(1, Dia1, 0m, Item(1, 30m, 1, 50m) with { DataRepasse = pago, ValorRepassado = 15m }),
+            Pedido(2, Dia2, 0m, Item(2, 20m, 1, 50m)),
+        ], null);
+
+        var ana = r.Parceiros.Single();
+        Assert.Equal(25m, ana.Repasse);
+        Assert.Equal(15m, ana.Repassado);
+        Assert.Equal(10m, ana.Pendente);
+        Assert.Equal(15m, r.TotalRepassado);
+        Assert.Equal(10m, r.TotalPendente);
+        var item1 = r.Itens.Single(i => i.IdItem == 1);
+        Assert.Equal(pago, item1.DataRepasse);
+        Assert.Equal(15m, item1.ValorRepassado);
+        Assert.Null(r.Itens.Single(i => i.IdItem == 2).DataRepasse);
+    }
+
+    [Fact]
+    public void DescontoMudouDepoisDePago_RepassadoMantemValorPago() {
+        // Pago 15 quando não havia desconto; hoje o pedido tem R$ 10 de desconto (calculado 10).
+        var r = ObterRelatorioParceiros.Montar([
+            Pedido(1, Dia1, 10m, Item(1, 30m, 1, 50m) with { DataRepasse = Dia2, ValorRepassado = 15m }),
+        ], null);
+
+        var item = Assert.Single(r.Itens);
+        Assert.Equal(10m, item.Repasse);
+        Assert.Equal(15m, item.ValorRepassado);
+        Assert.Equal(15m, r.TotalRepassado);
+        Assert.Equal(0m, r.TotalPendente);
+    }
 }
