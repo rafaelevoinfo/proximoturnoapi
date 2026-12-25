@@ -16,19 +16,23 @@ public interface IRepasseRepository {
 
 public class RepasseRepository(DatabaseContext context) : BaseRepository(context), IRepasseRepository {
     public async Task<int> MarcarRepassadosAsync(IReadOnlyDictionary<int, decimal> valorPorItem, DateTime data) {
-        var ids = valorPorItem.Keys.ToList();
-        var itens = await _dbContext.Set<ItemPedido>().AsTracking()
-            .Where(i => ids.Contains(i.Id) && i.DataRepasse == null)
-            .ToListAsync();
-        if (itens.Count != valorPorItem.Count) {
-            return 0;
+        // UPDATE condicional (só se ainda pendente) numa transação: o MySQL trava as linhas, então de
+        // duas marcações simultâneas a segunda vê os itens já marcados, afeta menos linhas e é desfeita.
+        // Ler e depois gravar (sem trava) deixava as duas passarem.
+        await using var transacao = await _dbContext.Database.BeginTransactionAsync();
+        foreach (var (idItem, valor) in valorPorItem) {
+            var linhas = await _dbContext.Set<ItemPedido>()
+                .Where(i => i.Id == idItem && i.DataRepasse == null)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(i => i.DataRepasse, data)
+                    .SetProperty(i => i.ValorRepassado, valor));
+            if (linhas != 1) {
+                await transacao.RollbackAsync();
+                return 0;
+            }
         }
-        foreach (var item in itens) {
-            item.DataRepasse = data;
-            item.ValorRepassado = valorPorItem[item.Id];
-        }
-        await _dbContext.SaveChangesAsync();
-        return itens.Count;
+        await transacao.CommitAsync();
+        return valorPorItem.Count;
     }
 
     public Task<ItemPedido?> GetItemAsync(int idItem) =>
