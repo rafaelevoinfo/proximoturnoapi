@@ -198,7 +198,10 @@ public class FakeClienteRepository : IClienteRepository {
     public Task<Cliente?> GetByIdAsync(int id) => Task.FromResult(Clientes.FirstOrDefault(c => c.Id == id));
     public Task<Cliente?> GetByEmailAsync(string email) => Task.FromResult(Clientes.FirstOrDefault(c => c.Email == email));
 
-    public Task<List<Cliente>> GetAllAsync(FiltroClienteDTO filtro) => throw new NotImplementedException();
+    public Task<List<Cliente>> GetAllAsync(FiltroClienteDTO filtro) => Task.FromResult(Clientes.Where(c =>
+        (filtro.Email == null || c.Email == filtro.Email.ToLowerInvariant()) &&
+        (filtro.Telefone == null || c.Telefone == filtro.Telefone) &&
+        (filtro.Cpf == null || c.Cpf == filtro.Cpf)).ToList());
     public Task AddAsync(Cliente cliente) => throw new NotImplementedException();
     public Task<bool> DeleteAsync(int id) => throw new NotImplementedException();
     public Task<bool> ExistsAsync(int id) => throw new NotImplementedException();

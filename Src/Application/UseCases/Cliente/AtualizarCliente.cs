@@ -4,8 +4,9 @@ using ProximoTurnoApi.Infrastructure.Repositories;
 
 namespace ProximoTurnoApi.Application.UseCases;
 
-public class AtualizarCliente(IClienteRepository _repository, ILogger<AtualizarCliente> logger) : UseCaseBasico {
-    public async Task<bool> ExecuteAsync(ClienteDTO clienteDto) {
+public class AtualizarCliente(IClienteRepository _repository, IParceiroRepository _parceiroRepository, ILogger<AtualizarCliente> logger) : UseCaseBasico {
+    /// <param name="podeAlterarParceiro">Só o admin: sem isso o vínculo gravado é mantido.</param>
+    public async Task<bool> ExecuteAsync(ClienteDTO clienteDto, bool podeAlterarParceiro = false) {
         logger.LogInformation("Iniciando atualização do cliente ID {ClienteId} ({Email}).", clienteDto.Id, clienteDto.Email);
         var cliente = await _repository.GetByIdAsync(clienteDto.Id.GetValueOrDefault());
         if (cliente == null) {
@@ -58,11 +59,18 @@ public class AtualizarCliente(IClienteRepository _repository, ILogger<AtualizarC
             }
         }
 
+        if (podeAlterarParceiro && clienteDto.IdParceiro is int idParceiro && !await _parceiroRepository.ExistsAsync(idParceiro)) {
+            AddNotification(UseCaseNotification.Create(UseCaseNotificationType.BadRequest, $"Parceiro #{idParceiro} não encontrado."));
+        }
+
         if (!IsValid)
             return false;
 
         try {
             clienteDto.UpdateModel(cliente);
+            if (podeAlterarParceiro) {
+                cliente.IdParceiro = clienteDto.IdParceiro;
+            }
             await _repository.UpdateAsync(cliente);
             logger.LogInformation("Cliente ID {ClienteId} atualizado com sucesso.", cliente.Id);
             return IsValid;

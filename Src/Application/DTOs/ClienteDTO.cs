@@ -44,6 +44,8 @@ public record ClienteDTO {
     public string? ComoNosConheceu { get; set; }
     public bool AceitaReceberOfertas { get; set; }
     public bool Ativo { get; set; } = true;
+    /// <summary>Parceiro vinculado ao login. ToModel/UpdateModel não copiam: só o admin grava, pelo use case.</summary>
+    public int? IdParceiro { get; set; }
 
     /// <summary>
     /// Indica se o usuário do Identity consegue efetuar login: existe, já definiu uma senha
@@ -91,6 +93,7 @@ public record ClienteDTO {
             ComoNosConheceu = cliente.ComoNosConheceu,
             AceitaReceberOfertas = cliente.AceitaReceberOfertas,
             Ativo = cliente.Ativo,
+            IdParceiro = cliente.IdParceiro,
             DataAnonimizacao = cliente.DataAnonimizacao
         };
     }
