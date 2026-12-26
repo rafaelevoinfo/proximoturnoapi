@@ -84,8 +84,8 @@ public class JogoRepository : BaseRepository, IJogoRepository {
             .Include(j => j.Fotos!.OrderBy(f => f.Ordem).Take(1))
             .Include(j => j.Copias)
             .AsSplitQuery()
-            .AsNoTracking()
-            .OrderBy(j => j.Nome);
+            .AsNoTracking();
+        query = Ordenar(query, _dbContext, filtro.Ordem);
 
         if (filtro.Page.HasValue && filtro.PageSize.HasValue) {
             var skip = (filtro.Page.Value - 1) * filtro.PageSize.Value;
@@ -93,6 +93,23 @@ public class JogoRepository : BaseRepository, IJogoRepository {
         }
 
         return await query.ToListAsync();
+    }
+
+    public const string OrdemMaisAlugados = "mais-alugados";
+
+    /// <summary>
+    /// Ordem do catálogo. "mais-alugados" usa a regra de <see cref="GetMaisAlugadosAsync"/> (itens Entregue/Devolvido,
+    /// cada renovação conta); empate por nome e id para a paginação não repetir nem pular jogos.
+    /// </summary>
+    public static IQueryable<Jogo> Ordenar(IQueryable<Jogo> query, DatabaseContext db, string? ordem) {
+        if (ordem == OrdemMaisAlugados) {
+            return query
+                .OrderByDescending(j => db.ItemPedidos.Count(i => i.JogoCopia.IdJogo == j.Id
+                    && (i.Status == StatusPedido.Entregue || i.Status == StatusPedido.Devolvido)))
+                .ThenBy(j => j.Nome)
+                .ThenBy(j => j.Id);
+        }
+        return query.OrderBy(j => j.Nome).ThenBy(j => j.Id);
     }
 
     /// <summary>
