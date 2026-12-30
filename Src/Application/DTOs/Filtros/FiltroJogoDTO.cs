@@ -14,6 +14,9 @@ public class FiltroJogoDTO {
     public short? IdadeMinima { get; set; }
     [FromQuery(Name = "qtde_jogadores")]
     public short? QtdeJogadores { get; set; }
+    /// <summary>"mais-alugados" ordena pelo número de aluguéis (desempate por nome); ausente ou outro valor: por nome.</summary>
+    [FromQuery(Name = "ordem")]
+    public string? Ordem { get; set; }
     [FromQuery(Name = "page")]
     public int? Page { get; set; }
     [FromQuery(Name = "pageSize")]
