@@ -197,6 +197,8 @@ builder.Services.AddScoped<IInscricaoPushRepository, InscricaoPushRepository>();
 builder.Services.AddHttpClient<IEnviadorWebPush, EnviadorWebPush>(cliente => cliente.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddScoped<IPushService, PushService>();
 builder.Services.AddScoped<IResetSenhaLinkService, ResetSenhaLinkService>();
+builder.Services.AddSingleton<IValidadorTokenGoogle, ValidadorTokenGoogle>();
+builder.Services.AddScoped<ILoginExternoRepository, LoginExternoRepository>();
 
 // Use Cases
 // Wishlist
@@ -247,6 +249,7 @@ builder.Services.AddScoped<AtualizarCliente>();
 builder.Services.AddScoped<AtualizarStatusCliente>();
 builder.Services.AddScoped<EnviarEmailsClientes>();
 builder.Services.AddScoped<ExcluirContaCliente>();
+builder.Services.AddScoped<LoginGoogle>();
 
 // Upload
 builder.Services.AddScoped<UploadManual>();
