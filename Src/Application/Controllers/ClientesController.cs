@@ -18,15 +18,16 @@ public class ClientesController(ILogger<ClientesController> logger,
                             AtualizarStatusCliente _atualizarStatusClienteUseCase,
                             EnviarEmailsClientes _enviarEmailsClientes,
                             ExcluirContaCliente _excluirContaClienteUseCase,
+                            ILoginExternoRepository _loginExternoRepository,
                             UserManager<Usuario> _userManager) : ControllerBasico(logger) {
 
     /// <summary>
-    /// Um usuário consegue logar quando já definiu uma senha e não está bloqueado por lockout.
+    /// Um usuário consegue logar quando já definiu uma senha ou vinculou o Google, e não está bloqueado por lockout.
     /// Clientes importados possuem usuário sem senha, então aparecem como login inativo.
     /// </summary>
-    private static bool PodeLogar(Usuario? usuario) =>
+    private async Task<bool> PodeLogarAsync(Usuario? usuario) =>
         usuario is not null
-        && usuario.PasswordHash is not null
+        && (usuario.PasswordHash is not null || (await _userManager.GetLoginsAsync(usuario)).Count > 0)
         && !(usuario.LockoutEnabled && usuario.LockoutEnd > DateTimeOffset.UtcNow);
 
     /// <summary>Resolve o login de vários clientes de uma vez, evitando uma consulta por linha do grid.</summary>
@@ -35,18 +36,19 @@ public class ClientesController(ILogger<ClientesController> logger,
 
         // O filtro é aplicado em memória porque o provider MySQL não traduz um Contains sobre
         // coleção ("Expression '@normalizados' ... does not have a type mapping assigned").
-        // Só as quatro colunas necessárias são trazidas, e a tabela tem a ordem de grandeza da
+        // Só as cinco colunas necessárias são trazidas, e a tabela tem a ordem de grandeza da
         // própria lista de clientes que o grid já carrega.
         var usuarios = await _userManager.Users
-            .Select(u => new { u.NormalizedEmail, u.PasswordHash, u.LockoutEnabled, u.LockoutEnd })
+            .Select(u => new { u.Id, u.NormalizedEmail, u.PasswordHash, u.LockoutEnabled, u.LockoutEnd })
             .ToListAsync();
+        var comLoginExterno = await _loginExternoRepository.ObterIdsUsuariosAsync();
 
         var agora = DateTimeOffset.UtcNow;
         return usuarios
             .Where(u => u.NormalizedEmail is not null && normalizados.Contains(u.NormalizedEmail))
             .ToDictionary(
                 u => u.NormalizedEmail!,
-                u => u.PasswordHash is not null && !(u.LockoutEnabled && u.LockoutEnd > agora));
+                u => (u.PasswordHash is not null || comLoginExterno.Contains(u.Id)) && !(u.LockoutEnabled && u.LockoutEnd > agora));
     }
 
     [HttpGet]
@@ -81,7 +83,7 @@ public class ClientesController(ILogger<ClientesController> logger,
                 return NotFound(ApiResultDTO<ClienteDTO>.CreateFailureResult($"Cliente de id {id} não encontrado."));
             }
             var dto = ClienteDTO.FromModel(cliente);
-            dto.LoginAtivo = PodeLogar(await _userManager.FindByEmailAsync(cliente.Email));
+            dto.LoginAtivo = await PodeLogarAsync(await _userManager.FindByEmailAsync(cliente.Email));
 
             return Ok(ApiResultDTO<ClienteDTO>.CreateSuccessResult(dto, "Cliente recuperado com sucesso."));
         });

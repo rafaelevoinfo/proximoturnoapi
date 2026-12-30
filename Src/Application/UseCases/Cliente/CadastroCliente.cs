@@ -18,21 +18,17 @@ public class CadastroCliente(
     /// <param name="podeDefinirParceiro">Só o admin: no cadastro público o vínculo com parceiro é ignorado.</param>
     public async Task<int> ExecuteAsync(ClienteDTO clienteDto, bool enviarEmailAtivacao = true, bool podeDefinirParceiro = false) {
         logger.LogInformation("Iniciando cadastro de novo cliente: {Nome} ({Email})", clienteDto.Nome, clienteDto.Email);
-        var filtro = new FiltroClienteDTO {
-            Email = clienteDto.Email
-        };
-
-        var clientesExistentes = await _repository.GetAllAsync(filtro);
-        if (clientesExistentes.Count > 0) {
+        // Não usa o filtro do grid, que busca por trecho: "ana@x.com" casaria com "mariana@x.com".
+        if (await _repository.GetIdByEmailAsync(clienteDto.Email) is not null) {
             logger.LogWarning("Falha ao cadastrar cliente: Já existe um cliente com o email {Email}.", clienteDto.Email);
             AddNotification(UseCaseNotification.Create(UseCaseNotificationType.Error, "Já existe um cliente com o mesmo email."));
         }
 
-        filtro = new FiltroClienteDTO {
+        var filtro = new FiltroClienteDTO {
             Telefone = clienteDto.Telefone
         };
 
-        clientesExistentes = await _repository.GetAllAsync(filtro);
+        var clientesExistentes = await _repository.GetAllAsync(filtro);
         if (clientesExistentes.Count > 0) {
             logger.LogWarning("Falha ao cadastrar cliente {Email}: Já existe um cliente com o telefone {Telefone}.", clienteDto.Email, clienteDto.Telefone);
             AddNotification(UseCaseNotification.Create(UseCaseNotificationType.Error, "Já existe um cliente com o mesmo telefone."));

@@ -8,6 +8,13 @@ using ProximoTurnoApi.Infrastructure.Repositories;
 namespace ProximoTurnoApi.Application.UseCases;
 
 public class AtualizarStatusCliente(IClienteRepository _repository, UserManager<Usuario> _userManager, ILogger<AtualizarStatusCliente> logger) : UseCaseBasico {
+    /// <summary>
+    /// Fim do bloqueio de cliente inativo. O driver do MySQL lê o DateTimeOffset só com os dois
+    /// últimos dígitos do ano, e o .NET entende de 50 a 99 como 19xx: 2126 voltava como 2026 e o
+    /// bloqueio já nascia vencido. 2049 é o último ano lido corretamente.
+    /// </summary>
+    public static readonly DateTimeOffset FimBloqueio = new(2049, 12, 31, 0, 0, 0, TimeSpan.Zero);
+
     public async Task<bool> ExecuteAsync(int id, bool ativo, ClaimsPrincipal user) {
         logger.LogInformation("Iniciando alteração de status do cliente ID {ClienteId} para Ativo = {Ativo}.", id, ativo);
         var cliente = await _repository.GetByIdAsync(id);
@@ -53,11 +60,9 @@ public class AtualizarStatusCliente(IClienteRepository _repository, UserManager<
 
             // Bloqueia/desbloqueia o login do cliente via o mecanismo nativo de lockout do Identity,
             // já que "Ativo" no Cliente não é consultado pela autenticação.
-            // Não usamos DateTimeOffset.MaxValue: seus 7 dígitos de fração de segundo são
-            // arredondados para cima pela coluna datetime(6) do MySQL, estourando o ano 9999.
             if (usuarioCliente != null) {
                 await _userManager.SetLockoutEnabledAsync(usuarioCliente, true);
-                var lockoutEnd = ativo ? (DateTimeOffset?)null : DateTimeOffset.UtcNow.AddYears(100);
+                var lockoutEnd = ativo ? (DateTimeOffset?)null : FimBloqueio;
                 var lockoutResult = await _userManager.SetLockoutEndDateAsync(usuarioCliente, lockoutEnd);
                 if (!lockoutResult.Succeeded) {
                     logger.LogWarning("Falha ao atualizar bloqueio de acesso do cliente {Email}: {Errors}", cliente.Email, string.Join(", ", lockoutResult.Errors.Select(e => e.Description)));

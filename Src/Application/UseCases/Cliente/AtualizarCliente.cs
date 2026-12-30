@@ -26,21 +26,17 @@ public class AtualizarCliente(IClienteRepository _repository, IParceiroRepositor
             return false;
         }
 
-        var filtro = new FiltroClienteDTO {
-            Email = clienteDto.Email
-        };
-
-        var clientesExistentes = await _repository.GetAllAsync(filtro);
-        if (clientesExistentes.Any(c => c.Id != clienteDto.Id)) {
+        // Não usa o filtro do grid, que busca por trecho: "ana@x.com" casaria com "mariana@x.com".
+        if (await _repository.GetIdByEmailAsync(clienteDto.Email) is int idExistente && idExistente != clienteDto.Id) {
             logger.LogWarning("Falha ao atualizar cliente ID {ClienteId}: O email {Email} já está em uso por outro cliente.", clienteDto.Id, clienteDto.Email);
             AddNotification(UseCaseNotification.Create(UseCaseNotificationType.Error, "Já existe um cliente com o mesmo email."));
         }
 
-        filtro = new FiltroClienteDTO {
+        var filtro = new FiltroClienteDTO {
             Telefone = clienteDto.Telefone
         };
 
-        clientesExistentes = await _repository.GetAllAsync(filtro);
+        var clientesExistentes = await _repository.GetAllAsync(filtro);
         if (clientesExistentes.Any(c => c.Id != clienteDto.Id)) {
             logger.LogWarning("Falha ao atualizar cliente ID {ClienteId}: O telefone {Telefone} já está em uso por outro cliente.", clienteDto.Id, clienteDto.Telefone);
             AddNotification(UseCaseNotification.Create(UseCaseNotificationType.Error, "Já existe um cliente com o mesmo telefone."));
