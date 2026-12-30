@@ -193,16 +193,20 @@ public class FakeClienteRepository : IClienteRepository {
         Task.FromResult(Clientes.Where(c => ids.Contains(c.Id) && c.DataAnonimizacao == null).ToList());
 
     public Task<int?> GetIdByEmailAsync(string email) =>
-        Task.FromResult(Clientes.FirstOrDefault(c => c.Email == email)?.Id);
+        Task.FromResult(Clientes.FirstOrDefault(c => c.Email == email.ToLowerInvariant())?.Id);
 
     public Task<Cliente?> GetByIdAsync(int id) => Task.FromResult(Clientes.FirstOrDefault(c => c.Id == id));
     public Task<Cliente?> GetByEmailAsync(string email) => Task.FromResult(Clientes.FirstOrDefault(c => c.Email == email));
 
     public Task<List<Cliente>> GetAllAsync(FiltroClienteDTO filtro) => Task.FromResult(Clientes.Where(c =>
-        (filtro.Email == null || c.Email == filtro.Email.ToLowerInvariant()) &&
+        (filtro.Email == null || c.Email.Contains(filtro.Email.ToLowerInvariant())) &&
         (filtro.Telefone == null || c.Telefone == filtro.Telefone) &&
         (filtro.Cpf == null || c.Cpf == filtro.Cpf)).ToList());
-    public Task AddAsync(Cliente cliente) => throw new NotImplementedException();
+    public Task AddAsync(Cliente cliente) {
+        cliente.Id = Clientes.Count + 1;
+        Clientes.Add(cliente);
+        return Task.CompletedTask;
+    }
     public Task<bool> DeleteAsync(int id) => throw new NotImplementedException();
     public Task<bool> ExistsAsync(int id) => throw new NotImplementedException();
     public Task SaveChangesAsync() => Task.CompletedTask;

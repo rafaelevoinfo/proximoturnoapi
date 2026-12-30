@@ -89,7 +89,8 @@ public class AtualizarStatusClienteTests {
         Assert.False(cliente.Ativo);
         Assert.Null(cliente.DataAnonimizacao);
         Assert.Equal(new[] { "Start", "Update", "Commit" }, clientes.Chamadas);
-        Assert.NotNull(users.LockoutEndDefinido);
+        // Até 2049 o driver do MySQL devolve o mesmo ano que foi gravado.
+        Assert.Equal(new DateTimeOffset(2049, 12, 31, 0, 0, 0, TimeSpan.Zero), users.LockoutEndDefinido);
     }
 
     [Fact]
